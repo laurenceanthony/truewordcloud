@@ -1320,7 +1320,7 @@ def main():
         "black": 10,
     }
 
-    # mask_img = PILImage.open("examples/assets/mask_heart.png").convert("L")
+    mask_img = PILImage.open("examples/assets/mask_heart.png").convert("L")
     color_mask_img = PILImage.open("examples/assets/mask_heart_color.png")
 
     print("=" * 70)
@@ -1330,93 +1330,24 @@ def main():
     twc_color = TrueWordCloud(
         values=values,
         method="greedy",  # try also: "square", "distance_transform"
+        margin=3,
         scale_factor=1.1,
         seed=123,
+        base_font_size=60,
+        min_font_size=1,
         mask=color_mask_img,
         mask_shape_transparency=True,
         use_mask_colors=True,
         show_mask_outline=True,
-        use_transparent_background=True,
+        use_transparent_background=False,
+        background_color="#0D4FB9",
         mask_outline_color="#FF0000",
         mask_outline_width=3,
     )
 
     image, stats = twc_color.generate_with_stats()
 
-    image.save("truewordcloud_greedy_color_mask_test.png")
-
-    print(f"Canvas size: {stats['canvas_size']}")
-    print(f"Font range: {stats['size_range']}")
-    print(f"Method: {stats['method']}")
-    print(f"Placed words: {stats['placed_words']} / {stats['num_words']}")
-    print(f"Success: {stats['success']}")
-    print(f"Mask used size: {stats['mask_used_size']}")
-    print(f"Failure: {stats['failure']}")
-    print(f"Attempts: {stats['attempts']}")
-    print("Saved: truewordcloud_greedy_color_mask_test.png")
-
-    print("=" * 70)
-    print("TrueWordCloud Color Mask Test (Square)")
-    print("=" * 70)
-
-    quit()
-
-    twc_color = TrueWordCloud(
-        values=values,
-        method="square",  # try also: "greedy", "distance_transform"
-        scale_factor=1.1,
-        seed=123,
-        mask=color_mask_img,
-        mask_shape_transparency=True,
-        use_mask_colors=True,
-        show_mask_outline=True,
-        mask_outline_color="#FF0000",
-        mask_outline_width=3,
-    )
-
-    image, stats = twc_color.generate_with_stats()
-
-    image.save("truewordcloud_square_color_mask_test.png")
-
-    print(f"Canvas size: {stats['canvas_size']}")
-    print(f"Font range: {stats['size_range']}")
-    print(f"Method: {stats['method']}")
-    print(f"Placed words: {stats['placed_words']} / {stats['num_words']}")
-    print(f"Success: {stats['success']}")
-    print(f"Mask used size: {stats['mask_used_size']}")
-    print(f"Failure: {stats['failure']}")
-    print(f"Attempts: {stats['attempts']}")
-    print("Saved: truewordcloud_square_color_mask_test.png")
-
-    print("=" * 70)
-    print("TrueWordCloud Color Mask Test (Distance Transform)")
-    print("=" * 70)
-
-    twc_color = TrueWordCloud(
-        values=values,
-        method="distance_transform",  # try also: "greedy", "square"
-        scale_factor=1.1,
-        seed=123,
-        mask=color_mask_img,
-        mask_shape_transparency=True,
-        use_mask_colors=True,
-        show_mask_outline=True,
-        mask_outline_color="#FF0000",
-        mask_outline_width=3,
-    )
-
-    image, stats = twc_color.generate_with_stats()
-
-    image.save("truewordcloud_distance_transform_mask_test.png")
-    print(f"Canvas size: {stats['canvas_size']}")
-    print(f"Font range: {stats['size_range']}")
-    print(f"Method: {stats['method']}")
-    print(f"Placed words: {stats['placed_words']} / {stats['num_words']}")
-    print(f"Success: {stats['success']}")
-    print(f"Mask used size: {stats['mask_used_size']}")
-    print(f"Failure: {stats['failure']}")
-    print(f"Attempts: {stats['attempts']}")
-    print("Saved: truewordcloud_distance_transform_mask_test.png")
+    image.save("truewordcloud_test.png")
 
 
 if __name__ == "__main__":

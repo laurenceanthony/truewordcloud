@@ -2,7 +2,7 @@ import textwrap
 
 metadata = {
     "name": "truewordcloud",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "author": "Laurence Anthony",
     "author_email": "anthony@antlabsolutions.com",
     "description": "Value-proportional word cloud generator with true size relationships",

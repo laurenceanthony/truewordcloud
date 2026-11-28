@@ -16,7 +16,7 @@ Key Features:
 
 from PIL import Image as PILImage, ImageDraw as PILImageDraw, ImageFont as PILImageFont
 from scipy.ndimage import distance_transform_edt, binary_erosion, binary_closing
-from typing import Dict, Tuple, List, Optional
+from typing import Dict, Tuple, List, Mapping, Optional, Union
 from dataclasses import dataclass
 import math
 import random
@@ -86,6 +86,7 @@ class TrueWordCloud:
         mask_outline_color=(0, 0, 0),
         mask_outline_width: int = 1,
         use_transparent_background: bool = False,
+        fonts_by_word: Optional[Mapping[str, Union[str, Tuple[str, int]]]] = None,
     ):
 
         self.values = values
@@ -97,6 +98,8 @@ class TrueWordCloud:
         self.seed = seed
         self.base_font_size = base_font_size
         self.font_path = font_path or self._get_default_font()
+        self.fonts_by_word = dict(fonts_by_word or {})
+        self._loaded_fonts = {}
         self.min_font_size = min_font_size
         self.background_color = background_color
         self.color_func = color_func or self._default_color_func
@@ -125,7 +128,7 @@ class TrueWordCloud:
         self._last_attempts = 0
 
         # Glyph cache
-        self._glyph_cache: Dict[Tuple[str, int], np.ndarray] = {}
+        self._glyph_cache: Dict[Tuple[str, int, str, int], np.ndarray] = {}
 
         # Validate method argument
         allowed_methods = ["greedy", "square", "distance_transform"]
@@ -197,6 +200,21 @@ class TrueWordCloud:
             font_sizes[word] = max(size, self.min_font_size)
         return font_sizes
 
+    def _font_face(self, word: str) -> Tuple[str, int]:
+        choice = self.fonts_by_word.get(word, self.font_path)
+        return choice if isinstance(choice, tuple) else (choice, 0)
+
+    def _font_for_word(self, word: str, size: int):
+        path, index = self._font_face(word)
+        key = (path, index, size)
+        if key not in self._loaded_fonts:
+            if path == "__PIL_DEFAULT__":
+                font = PILImageFont.load_default()
+            else:
+                font = PILImageFont.truetype(path, size, index=index)
+            self._loaded_fonts[key] = font
+        return self._loaded_fonts[key]
+
     def _measure_words(self, font_sizes: Dict[str, int]) -> List[WordBox]:
         word_boxes: List[WordBox] = []
         max_freq = max(self.values.values())
@@ -205,13 +223,7 @@ class TrueWordCloud:
             frequency = self.values[word]
             norm_freq = frequency / max_freq
 
-            if self.font_path == "__PIL_DEFAULT__":
-                font = PILImageFont.load_default()
-                # PIL's default font is fixed size (10x10), so bbox is always (0,0,6*len(word),11)
-                bbox = font.getbbox(word)
-            else:
-                font = PILImageFont.truetype(self.font_path, font_size)
-                bbox = font.getbbox(word)
+            bbox = self._font_for_word(word, font_size).getbbox(word)
             width = bbox[2] - bbox[0]
             height = bbox[3] - bbox[1]
 
@@ -262,16 +274,13 @@ class TrueWordCloud:
     def _get_glyph_mask(self, word_box: WordBox) -> np.ndarray:
         """
         Returns a boolean mask (h,w) where True means 'ink pixel' for this word.
-        Cached by (word, font_size).
+        Cached by word, size, and font face.
         """
-        key = (word_box.word, word_box.font_size)
+        key = (word_box.word, word_box.font_size, *self._font_face(word_box.word))
         if key in self._glyph_cache:
             return self._glyph_cache[key]
 
-        if self.font_path == "__PIL_DEFAULT__":
-            font = PILImageFont.load_default()
-        else:
-            font = PILImageFont.truetype(self.font_path, word_box.font_size)
+        font = self._font_for_word(word_box.word, word_box.font_size)
         w, h = word_box.width, word_box.height
 
         img = PILImage.new("L", (w, h), 0)
@@ -1022,6 +1031,8 @@ class TrueWordCloud:
         self._mask_used_allowed = None
 
         font_sizes = self._calculate_font_sizes()
+        self._loaded_fonts.clear()
+        self._glyph_cache.clear()
         base_word_boxes = self._measure_words(font_sizes)
 
         # Unified attempts + scaling
@@ -1043,8 +1054,8 @@ class TrueWordCloud:
                     "RGB", (max(1, width), max(1, height)), self.background_color
                 )
 
-            msg = "No words could be placed."
-            draw.text((10, 10), msg, fill=(150, 150, 150))
+            draw = PILImageDraw.Draw(image)
+            draw.text((10, 10), "No words could be placed.", fill=(150, 150, 150))
             self.words = []
             self._last_bbox = (0, 0, 0, 0)
             self._last_canvas_size = image.size
@@ -1124,10 +1135,7 @@ class TrueWordCloud:
         self._last_bbox = (min_xi, min_yi, max_xi, max_yi)
 
         for wb in word_boxes:
-            if self.font_path == "__PIL_DEFAULT__":
-                font = PILImageFont.load_default()
-            else:
-                font = PILImageFont.truetype(self.font_path, wb.font_size)
+            font = self._font_for_word(wb.word, wb.font_size)
             x = wb.x - wb.width / 2 + offset_x - wb.bbox_offset_x
             y = wb.y - wb.height / 2 + offset_y - wb.bbox_offset_y
             draw.text((x, y), wb.word, font=font, fill=wb.color)

@@ -176,6 +176,38 @@ def color_func(word, freq, norm_freq):
 twc = TrueWordCloud(values=values, color_func=color_func)
 ```
 
+### Choose a font for individual words
+
+Use `fonts_by_word` when some labels need a different font. Keys must match
+the labels in `values`. Each value is a font file path or a
+`(path, face_index)` pair for a font collection. A path alone uses face 0.
+
+```python
+cloud = TrueWordCloud(
+    values={"garden": 10, "花园": 7, "日本語": 5},
+    font_path="/path/to/default.ttf",
+    fonts_by_word={
+        "花园": "/path/to/chinese-font.otf",
+        "日本語": ("/path/to/fonts.ttc", 1),
+    },
+)
+image = cloud.generate()
+```
+
+Here `garden` uses `font_path`. Supply paths to fonts installed or bundled
+with your application. TrueWordCloud uses the face you specify for each label.
+
+![Word cloud with English, Simplified Chinese, and Japanese in different fonts](examples/mixed_fonts.png)
+
+The example uses Georgia for English, Hiragino Sans GB for Simplified
+Chinese, and face 1 of the Hiragino Sans W4 collection for Japanese.
+To generate your own version, run
+[`mixed_fonts_example.py`](mixed_fonts_example.py) with three font paths.
+
+```sh
+python mixed_fonts_example.py english.ttf chinese.otf japanese.ttc --japanese-face 1
+```
+
 ### All Parameters
 
 ```python

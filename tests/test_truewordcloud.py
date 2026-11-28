@@ -200,6 +200,54 @@ class TestTrueWordCloud:
         assert font_sizes["big"] / font_sizes["small"] == 4.0
         assert font_sizes["medium"] / font_sizes["small"] == 2.0
 
+    def test_per_word_fonts_used_in_measurement_mask_and_drawing(self, monkeypatch):
+        from PIL import ImageFont
+
+        loaded = []
+        drawn = []
+        from PIL import ImageDraw
+
+        original_text = ImageDraw.ImageDraw.text
+
+        def record_text(draw, xy, text, *args, **kwargs):
+            drawn.append(text)
+            return original_text(draw, xy, text, *args, **kwargs)
+
+        # Save the real bitmap font before patching truetype. Recent Pillow
+        # versions may use truetype internally to create the default font.
+        default_font = ImageFont.load_default()
+
+        def load_test_font(path, size, index=0):
+            loaded.append((path, size, index))
+            return default_font
+
+        monkeypatch.setattr(ImageFont, "truetype", load_test_font)
+        monkeypatch.setattr(ImageDraw.ImageDraw, "text", record_text)
+        cloud = TrueWordCloud(
+            values={"garden": 10, "flower": 5, "tree": 2},
+            method="greedy",
+            font_path="default.ttf",
+            fonts_by_word={"flower": "other.otf", "tree": ("collection.ttc", 2)},
+        )
+        cloud.generate()
+        for box in cloud.words:
+            assert cloud._get_glyph_mask(box).any()
+
+        assert loaded == [
+            ("default.ttf", 100, 0), ("other.otf", 50, 0), ("collection.ttc", 20, 2)
+        ]
+        assert drawn == ["garden", "flower", "tree"] * 2
+
+
+    def test_empty_layout_returns_a_diagnostic_image(self, monkeypatch):
+        cloud = TrueWordCloud({"garden": 10}, method="greedy")
+        monkeypatch.setattr(cloud, "_layout_with_attempts", lambda *args: [])
+        image = cloud.generate()
+
+        assert image.size == (300, 300)
+        assert image.getpixel((0, 0)) != (150, 150, 150)
+        assert len(image.getcolors()) > 1
+        assert cloud.words == []
 
 class TestIntegration:
     """Integration tests"""
